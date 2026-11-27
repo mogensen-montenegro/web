@@ -148,6 +148,31 @@ export class ConfiguracionService {
     });
   }
 
+  /** Inicia subida resumable directa a Google Drive (archivos grandes). */
+  public iniciarSubida(
+    parentId: string,
+    file: File
+  ): Observable<{ ok: boolean; uploadUrl: string }> {
+    return this.http.post<{ ok: boolean; uploadUrl: string }>(
+      `${this.baseUrl}/drive/archivos/sesion`,
+      {
+        parentId,
+        name: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        size: file.size
+      },
+      { headers: this.headers() }
+    );
+  }
+
+  public completarSubida(fileId: string): Observable<{ ok: boolean; item: DriveItem }> {
+    return this.http.post<{ ok: boolean; item: DriveItem }>(
+      `${this.baseUrl}/drive/archivos/completar`,
+      { fileId },
+      { headers: this.headers() }
+    );
+  }
+
   public renombrar(id: string, name: string): Observable<{ ok: boolean; item: DriveItem }> {
     return this.http.patch<{ ok: boolean; item: DriveItem }>(
       `${this.baseUrl}/drive/items/${id}`,

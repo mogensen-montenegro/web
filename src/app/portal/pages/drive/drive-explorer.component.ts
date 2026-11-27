@@ -391,11 +391,12 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
     input.value = '';
     if (!elegidos.length || !this.carpetaActual) return;
 
-    const maxBytes = 25 * 1024 * 1024;
+    // Tope práctico del portal. Archivos > ~3.5 MB van directo a Drive (Vercel corta ~4.5 MB).
+    const maxBytes = 100 * 1024 * 1024;
     const grandes = elegidos.filter((f) => f.size > maxBytes);
     const files = elegidos.filter((f) => f.size <= maxBytes);
     if (!files.length) {
-      void this.aviso('warning', 'Archivos muy pesados', 'Ninguno se puede subir: el límite es 25 MB por archivo.');
+      void this.aviso('warning', 'Archivos muy pesados', 'Ninguno se puede subir: el límite es 100 MB por archivo.');
       return;
     }
 
@@ -413,7 +414,7 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
 
     let ok = 0;
     const fallidos: string[] = [];
-    const concurrency = 3;
+    const concurrency = 2;
     let index = 0;
 
     const worker = async () => {
@@ -421,12 +422,10 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
         const current = index++;
         const file = files[current];
         try {
-          await firstValueFrom(this.drive.subirArchivo(parentId, file));
+          await this.subirArchivoSeguro(parentId, file);
           ok += 1;
-        } catch (err: any) {
-          fallidos.push(
-            `${file.name}: ${this.textoError(err, 'No se pudo subir (máx. 25 MB).')}`
-          );
+        } catch (err: unknown) {
+          fallidos.push(`${file.name}: ${this.textoError(err, 'No se pudo subir el archivo. Probá de nuevo.')}`);
         }
         Swal.update({ html: `${ok + fallidos.length} / ${total}` });
       }
@@ -438,7 +437,7 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
 
     const extras =
       grandes.length > 0
-        ? `<p style="margin-top:8px">Se omitieron ${grandes.length} por superar 25 MB.</p>`
+        ? `<p style="margin-top:8px">Se omitieron ${grandes.length} por superar 100 MB.</p>`
         : '';
 
     if (!fallidos.length) {
@@ -462,6 +461,49 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
           .join('')}</ul>`,
       confirmButtonColor: '#b91828'
     });
+  }
+
+  /** < ~3.5 MB por el API; más grandes directo a Google Drive. */
+  private async subirArchivoSeguro(parentId: string, file: File): Promise<void> {
+    const viaApiLimit = 3.5 * 1024 * 1024;
+    if (file.size <= viaApiLimit) {
+      await firstValueFrom(this.drive.subirArchivo(parentId, file));
+      return;
+    }
+    const sesion = await firstValueFrom(this.drive.iniciarSubida(parentId, file));
+    if (!sesion?.uploadUrl) throw new Error('No se recibió la URL de subida.');
+    const meta = await this.putResumableDrive(sesion.uploadUrl, file);
+    const fileId = String(meta?.id || '').trim();
+    if (!fileId) throw new Error('Google no devolvió el archivo subido.');
+    await firstValueFrom(this.drive.completarSubida(fileId));
+  }
+
+  private async putResumableDrive(
+    uploadUrl: string,
+    file: File
+  ): Promise<{ id?: string; name?: string }> {
+    const res = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'Content-Length': String(file.size)
+      },
+      body: file
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        detail = await res.text();
+      } catch {
+        detail = '';
+      }
+      throw new Error(detail || `Falló la subida a Drive (${res.status}).`);
+    }
+    try {
+      return (await res.json()) as { id?: string; name?: string };
+    } catch {
+      return {};
+    }
   }
 
   public async renombrar(item: DriveItem): Promise<void> {
@@ -1046,7 +1088,12 @@ export class DriveExplorerComponent implements OnInit, OnDestroy {
   }
 
   private textoError(err: unknown, fallback: string): string {
-    const raw = String((err as { error?: { msj?: string } })?.error?.msj || '').trim();
+    const http = err as { status?: number; message?: string; error?: { msj?: string } };
+    const status = Number(http?.status || 0);
+    if (status === 413) {
+      return 'El archivo es demasiado grande para el servidor. Probá de nuevo: los archivos grandes ahora se suben directo a Drive.';
+    }
+    const raw = String(http?.error?.msj || http?.message || '').trim();
     if (!raw) return fallback;
     if (/[áéíóúñ¿¡]/i.test(raw) && !/https?:\/\//i.test(raw)) return raw;
     if (/https?:\/\/|service account|storage quota|developers\.google|googleapis|leverage shared|oauth delegation/i.test(raw)) {
