@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/seguro-integral-consorcio",
-      "destination": "https://landings-drab.vercel.app/seguro-integral-consorcio/index.html"
+      "destination": "https://landings-drab.vercel.app/seguro-integral-consorcio"
     },
     {
       "source": "/seguro-integral-consorcio/:path*",
@@ -10,7 +10,7 @@
     },
     {
       "source": "/seguro-caucion-alquiler",
-      "destination": "https://landings-drab.vercel.app/seguro-caucion-alquiler/index.html"
+      "destination": "https://landings-drab.vercel.app/seguro-caucion-alquiler"
     },
     {
       "source": "/seguro-caucion-alquiler/:path*",
@@ -18,7 +18,7 @@
     },
     {
       "source": "/seguro-de-hogar",
-      "destination": "https://landings-drab.vercel.app/seguro-de-hogar/index.html"
+      "destination": "https://landings-drab.vercel.app/seguro-de-hogar"
     },
     {
       "source": "/seguro-de-hogar/:path*",
@@ -26,7 +26,7 @@
     },
     {
       "source": "/seguro-de-retiro",
-      "destination": "https://landings-drab.vercel.app/seguro-de-retiro/index.html"
+      "destination": "https://landings-drab.vercel.app/seguro-de-retiro"
     },
     {
       "source": "/seguro-de-retiro/:path*",
