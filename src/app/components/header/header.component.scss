@@ -111,11 +111,18 @@ ul {
   font-weight: 700;
 }
 
-.cpu {
-  right: 60px;
-  width: 490px;
-  animation: vueloCPU 6s infinite ease-in-out;
-  position: relative;
+.banner-fiestas {
+  display: block;
+  width: 100%;
+  max-width: 490px;
+  height: auto;
+  margin: 0 auto;
+}
+
+@media screen and (max-width: 767px) {
+  .banner-fiestas {
+    margin-bottom: 24px;
+  }
 }
 
 .parrafo {
@@ -276,10 +283,6 @@ ul {
     left: 0px;
   }
 
-  .cpu {
-    display: none;
-  }
-
   .header-nav {
     justify-content: space-between;
   }
@@ -335,9 +338,3 @@ ul {
   100% { left: -100%; }
 }
 
-@keyframes vueloCPU {
-  0% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(0, 3%, 0); }
-  75% { transform: translate3d(0, -3%, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
